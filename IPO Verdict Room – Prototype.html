@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IPO Verdict Room – Prototype</title>
+<meta name="claude:search" content="Interactive prototype of IPO Verdict Room, an AI investment-committee tool for IPO notes. It lets an analyst load a sample DRHP, see forensic red flags, a Bull vs Bear debate, and review each claim against its source page with an audit log. Built for the AUreka hackathon; uses fictional sample data.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:wght@500;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f2f4f7;--sf:#fff;--ink:#15202e;--mut:#5b6777;--ln:#d9dee6;--ac:#0f6e68;--acs:#dff1ef;--hi:#b42318;--his:#fde8e6;--md:#a15c07;--mds:#fdf0d9;--lo:#17703f;--los:#e0f3e8;--hl:#fff3b0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161e;--sf:#18202b;--ink:#e8edf3;--mut:#9aa6b5;--ln:#2b3644;--ac:#5cc4bb;--acs:#173a38;--hi:#ff8a7d;--his:#3d1c19;--md:#f0b45a;--mds:#3a2b10;--lo:#6fd39a;--los:#143324;--hl:#5a4e12}}
+:root[data-theme="dark"]{--bg:#10161e;--sf:#18202b;--ink:#e8edf3;--mut:#9aa6b5;--ln:#2b3644;--ac:#5cc4bb;--acs:#173a38;--hi:#ff8a7d;--his:#3d1c19;--md:#f0b45a;--mds:#3a2b10;--lo:#6fd39a;--los:#143324;--hl:#5a4e12}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+header{padding:20px 20px 0;max-width:1100px;margin:auto}
+h1{font:600 28px/1.2 Newsreader,Georgia,serif;margin:0 0 4px}
+h2{font:600 20px Newsreader,Georgia,serif;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 14px;max-width:70ch}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--ln);max-width:1100px;margin:auto;padding:0 20px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:10px 12px;font:500 14px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:20px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.btn{background:var(--ac);color:var(--bg);border:0;border-radius:6px;padding:9px 14px;font:500 14px inherit;font-family:inherit;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--ln)}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600}
+.H{background:var(--his);color:var(--hi)}.M{background:var(--mds);color:var(--md)}.L{background:var(--los);color:var(--lo)}
+.chip{background:var(--acs);color:var(--ac);border:0;border-radius:4px;padding:1px 6px;font-size:12px;cursor:pointer;font-family:inherit}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--ln)}th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.steps span{padding:4px 10px;border:1px solid var(--ln);border-radius:20px;font-size:13px;color:var(--mut)}
+.steps span.on{background:var(--acs);color:var(--ac);border-color:var(--ac)}
+.cols{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.split{display:grid;gap:12px;grid-template-columns:1.2fr 1fr}
+@media(max-width:760px){.cols,.split{grid-template-columns:1fr}}
+.sent{padding:8px 10px;border-radius:6px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
+.sent:hover{border-color:var(--ln)}.sent.sel{border-color:var(--ac);background:var(--acs)}
+.sent.acc{border-left:4px solid var(--lo)}.sent.rej{border-left:4px solid var(--hi);text-decoration:line-through;color:var(--mut)}.sent.blk{border-left:4px solid var(--md);background:var(--mds)}
+.page{font-family:Georgia,serif;font-size:13px;line-height:1.6;min-height:240px}
+mark{background:var(--hl);color:var(--ink);padding:0 2px}
+.log{font-size:13px;color:var(--mut);max-height:160px;overflow:auto;margin:0;padding-left:18px}
+.hide{display:none}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}.bar i{display:block;height:100%}
+</style>
+</head>
+<body>
+<header>
+<h1>IPO Verdict Room</h1>
+<p class="sub">An AI investment committee that argues both sides of an IPO and links every claim to its source page. The analyst decides. Sample data below is fictional: Nexora Components Ltd, illustrative DRHP.</p>
+</header>
+<nav role="tablist" id="nav"></nav>
+<main id="main"></main>
+<script>
+// ---- Evidence store: every fact carries a source page and quote
+const F={
+rev25:[1034,'₹ cr',118,'Revenue from operations FY25: 1,034.1'],rev26:[1268,'₹ cr',118,'Revenue from operations FY26: 1,268.4'],
+pat25:[91,'₹ cr',121,'Restated profit after tax FY25: 91.0'],pat26:[131,'₹ cr',121,'Restated profit after tax FY26: 131.2'],
+cfo25:[31,'₹ cr',126,'Net cash from operating activities FY25: 31.4'],cfo26:[12,'₹ cr',126,'Net cash from operating activities FY26: 12.1'],
+rec25:[238,'₹ cr',124,'Trade receivables FY25: 238.2'],rec26:[391,'₹ cr',124,'Trade receivables FY26: 391.0'],
+rpt:[18,'% of revenue',187,'Related-party transactions were 18.2% of revenue from operations'],
+ofs:[62,'% of issue',64,'Offer for sale by promoters: 62% of the issue size'],
+debt:[55,'% of fresh issue',92,'Repayment of borrowings: 55% of net proceeds'],
+gcp:[25,'% of fresh issue',92,'General corporate purposes: 25% of net proceeds'],
+lit:[14,'% of net worth',203,'Aggregate litigation amount is 14.1% of net worth'],
+cust:[58,'% of revenue',41,'Top three customers contributed 58% of revenue'],
+aud:[0,'changes',134,'No auditor change or qualification in the last three years'],
+pe:[24,'x PAT',74,'Price band implies 24x FY26 earnings (upper band)']};
+const v=k=>F[k][0],g=(a,b)=>((v(b)/v(a)-1)*100);
+// ---- Rules and calc engine: flags computed in code, never by the LLM
+const checks=[
+{n:'Profit up, operating cash flow down',s:g('pat25','pat26')>0&&g('cfo25','cfo26')<0?3:1,w:`PAT grew ${g('pat25','pat26').toFixed(0)}% while operating cash flow fell ${Math.abs(g('cfo25','cfo26')).toFixed(0)}%. Earnings may not be turning into cash.`,e:['pat25','pat26','cfo25','cfo26']},
+{n:'Receivables outpace revenue',s:g('rec25','rec26')>g('rev25','rev26')*1.5?3:1,w:`Receivables rose ${g('rec25','rec26').toFixed(0)}% against revenue growth of ${g('rev25','rev26').toFixed(0)}%. Possible aggressive revenue recognition or weak collections.`,e:['rec25','rec26','rev25','rev26']},
+{n:'Use of proceeds',s:v('debt')+v('gcp')>=70?3:1,w:`${v('debt')+v('gcp')}% of fresh issue goes to debt repayment and general purposes. Little is earmarked for growth.`,e:['debt','gcp']},
+{n:'Promoter exit via OFS',s:v('ofs')>50?2:1,w:`Promoters sell ${v('ofs')}% of the issue. Most money goes to sellers, not the company.`,e:['ofs']},
+{n:'Related-party transactions',s:v('rpt')>15?2:1,w:`${v('rpt')}% of revenue is with related parties. Pricing may not be arm's length.`,e:['rpt']},
+{n:'Litigation vs net worth',s:v('lit')>10?2:1,w:`Litigation equals ${v('lit')}% of net worth. A bad outcome would dent the balance sheet.`,e:['lit']},
+{n:'Customer concentration',s:v('cust')>50?2:1,w:`Top three customers bring ${v('cust')}% of revenue. Losing one would hurt.`,e:['cust']},
+{n:'Auditor changes or qualifications',s:1,w:'No auditor change or qualification found in three years.',e:['aud']}];
+const sev=['','L','M','H'],sevN=['','Low','Medium','High'];
+// ---- Draft note: each sentence lists the evidence it rests on
+const note=[
+{t:`Revenue grew ${g('rev25','rev26').toFixed(1)}% to ₹${v('rev26')} crore in FY26.`,e:['rev25','rev26']},
+{t:`Profit after tax rose ${g('pat25','pat26').toFixed(0)}% to ₹${v('pat26')} crore.`,e:['pat25','pat26']},
+{t:`Operating cash flow fell to ₹${v('cfo26')} crore, well below reported profit.`,e:['cfo26','pat26']},
+{t:`${v('ofs')}% of the issue is an offer for sale by promoters.`,e:['ofs']},
+{t:`${v('debt')}% of net proceeds will repay borrowings.`,e:['debt']},
+{t:`At the upper band the issue is priced at ${v('pe')}x FY26 earnings.`,e:['pe']},
+{t:'Management guides to 30% revenue growth next year.',e:[]}];
+const state={tab:0,step:0,sel:0,dec:{},log:[],ing:false};
+const tabs=['1 Ingest','2 Red flags','3 Debate','4 Review','5 Export'];
+const log=m=>state.log.unshift(new Date().toLocaleTimeString()+' – '+m);
+const chips=e=>e.map(k=>`<button class="chip" data-go="${k}">p.${F[k][2]}</button>`).join(' ');
+function view(){
+const m=document.getElementById('main');
+document.getElementById('nav').innerHTML=tabs.map((t,i)=>`<button role="tab" aria-selected="${i==state.tab}" data-tab="${i}">${t}</button>`).join('');
+m.innerHTML=[ingest,flags,debate,review,exportV][state.tab]();
+}
+function ingest(){
+const st=['Upload','Parse','Extract','Analyse'];
+return `<div class="card"><h2>Load the offer document</h2><p class="sub">Prototype uses a fictional 240-page DRHP. In production this accepts a PDF upload or a fetch from SEBI, NSE or BSE.</p>
+<div class="steps">${st.map((s,i)=>`<span class="${state.step>i?'on':''}">${s}${state.step>i?' ✓':''}</span>`).join('')}</div>
+<button class="btn" data-act="ingest" ${state.ing?'disabled':''}>${state.step>=4?'Reload sample DRHP':state.ing?'Processing…':'Load sample DRHP'}</button>
+${state.step>=4?`<p>Extracted ${Object.keys(F).length} facts into the evidence store, each with a page reference. Next: <b>Red flags</b>.</p>
+<div class="scroll"><table><tr><th>Fact</th><th>Value</th><th>Source</th></tr>${Object.keys(F).map(k=>`<tr><td>${F[k][3].split(':')[0]}</td><td>${F[k][0]} ${F[k][1]}</td><td><button class="chip" data-go="${k}">p.${F[k][2]}</button></td></tr>`).join('')}</table></div>`:''}</div>`}
+function gate(){return state.step<4?'<div class="card">Load the sample DRHP in <b>Ingest</b> first.</div>':''}
+function flags(){if(gate())return gate();
+const tot=checks.reduce((a,c)=>a+c.s,0);
+return `<h2>Forensic red-flag engine</h2><p class="sub">Eight rule-based checks, computed in code. Overall risk score: <b>${tot} of 24</b>.</p>
+<div class="grid">${checks.map(c=>`<div class="card"><span class="tag ${sev[c.s]}">${sevN[c.s]}</span> <b>${c.n}</b><div class="bar" style="margin:8px 0"><i style="width:${c.s*33.3}%;background:var(--${['','lo','md','hi'][c.s]})"></i></div><div>${c.w}</div><div style="margin-top:6px">${chips(c.e)}</div></div>`).join('')}</div>`}
+function debate(){if(gate())return gate();
+const bull=[['Revenue and profit both growing fast',['rev26','pat26']],['Valuation of 24x earnings is moderate for this growth',['pe']],['No auditor changes or qualifications',['aud']]];
+const bear=[['Cash flow is weak and receivables are ballooning',['cfo26','rec26']],['Promoters are cashing out through a large OFS',['ofs']],['Most fresh money repays debt, not growth',['debt']]];
+const li=a=>a.map(x=>`<li>${x[0]} ${chips(x[1])}</li>`).join('');
+return `<h2>The panel</h2><p class="sub">Each agent may only use facts from the evidence store.</p>
+<div class="cols"><div class="card"><span class="tag L">Bull agent</span><ul>${li(bull)}</ul></div><div class="card"><span class="tag H">Bear agent</span><ul>${li(bear)}</ul></div>
+<div class="card"><span class="tag M">Forensic auditor</span><p>Challenges both sides: the Bull case ignores the ${g('rec25','rec26').toFixed(0)}% receivables jump. Ask management for ageing data.</p></div>
+<div class="card"><span class="tag M">Compliance agent</span><p>Note must disclose OFS share, litigation and related-party exposure under the bank's format. Two disclosures still missing from the draft.</p></div></div>
+<div class="card" style="margin-top:12px"><b>Moderator summary</b><p><b>Agreed:</b> growth is real and valuation is not stretched.<br><b>Disagreed:</b> whether profit quality is good enough to justify the price.<br><b>Left to the analyst:</b> final recommendation.</p></div>`}
+function review(){if(gate())return gate();
+const s=note[state.sel],okAll=s.e.length>0;
+return `<h2>Analyst review</h2><p class="sub">Click a sentence to see its source. Sentences with no source are blocked by the verifier.</p>
+<div class="split"><div class="card"><b>Draft IPO note</b><div style="margin-top:8px">${note.map((n,i)=>{const d=state.dec[i],c=n.e.length?(d=='a'?'acc':d=='r'?'rej':''):'blk';return `<div class="sent ${c} ${i==state.sel?'sel':''}" data-s="${i}">${n.t}${n.e.length?'':' <span class="tag M">Blocked: no source</span>'}</div>`}).join('')}</div>
+<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="acc" ${okAll?'':'disabled'}>Accept</button><button class="btn alt" data-act="edit">Edit</button><button class="btn alt" data-act="rej">Reject</button></div></div>
+<div class="card"><b>Source page</b>${okAll?s.e.map(k=>`<div class="page" style="margin-top:8px"><div style="color:var(--mut)">DRHP page ${F[k][2]}</div>…surrounding text of the section…<br><mark>${F[k][3]}</mark><br>…further text…</div>`).join('<hr>'):'<p>No evidence is linked to this sentence, so it cannot enter the note. The analyst may add a source or delete it.</p>'}</div></div>
+<div class="card" style="margin-top:12px"><b>Audit trail</b><ol class="log">${state.log.map(l=>`<li>${l}</li>`).join('')||'<li>No actions yet.</li>'}</ol></div>`}
+function exportV(){if(gate())return gate();
+const acc=Object.keys(state.dec).filter(i=>state.dec[i]=='a').length;
+return `<h2>Export</h2><p class="sub">${acc} of ${note.length} sentences accepted. Rejected and blocked sentences stay out of the note.</p>
+<div class="card"><b>Excel working preview</b><div class="scroll"><table><tr><th>Metric</th><th>FY25</th><th>FY26</th><th>Change</th></tr>
+${[['Revenue','rev25','rev26'],['PAT','pat25','pat26'],['Operating cash flow','cfo25','cfo26'],['Receivables','rec25','rec26']].map(r=>`<tr><td>${r[0]}</td><td>${v(r[1])}</td><td>${v(r[2])}</td><td>${g(r[1],r[2]).toFixed(1)}%</td></tr>`).join('')}</table></div>
+<p style="color:var(--mut)">Every cell carries a source page or formula. Production build writes .xlsx with openpyxl and the note as .docx with python-docx, plus the full audit trail.</p></div>
+<div class="card" style="margin-top:12px"><b>Accepted note</b><p>${note.map((n,i)=>state.dec[i]=='a'?n.t:'').join(' ')||'Accept sentences in Review to build the note.'}</p></div>`}
+document.addEventListener('click',e=>{
+const t=e.target.closest('button,.sent');if(!t)return;const d=t.dataset;
+if(d.tab!==undefined){state.tab=+d.tab}
+else if(d.s!==undefined){state.sel=+d.s}
+else if(d.go){state.tab=3;state.sel=Math.max(0,note.findIndex(n=>n.e.includes(d.go)))}
+else if(d.act=='ingest'){state.ing=true;state.step=0;state.log=[];state.dec={};view();
+[1,2,3,4].forEach(i=>setTimeout(()=>{state.step=i;if(i==4){state.ing=false;log('Sample DRHP ingested, facts extracted')}view()},i*600));return}
+else if(d.act=='acc'){state.dec[state.sel]='a';log('Accepted: '+note[state.sel].t)}
+else if(d.act=='rej'){state.dec[state.sel]='r';log('Rejected: '+note[state.sel].t)}
+else if(d.act=='edit'){log('Edit opened for sentence '+(state.sel+1)+' (editor not in prototype)')}
+view()});
+view();
+</script>
+</body>
+</html>
